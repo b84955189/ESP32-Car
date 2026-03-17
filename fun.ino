@@ -1,92 +1,141 @@
-// 左前
+#include <WiFi.h>
+#include <WebServer.h>
+
+// ====================== 改成你家的 WiFi ======================
+const char* ssid     = "xxx";
+const char* password = "xxx";
+// ============================================================
+
 #define AIN1_LF 18
 #define AIN2_LF 19
 #define PWMA_LF 23
 
-// 左后
 #define BIN1_LR 22
 #define BIN2_LR 21
 #define PWMB_LR 25
 
-// 右前
 #define AIN1_RF 14
 #define AIN2_RF 12
 #define PWMA_RF 13
 
-// 右后
 #define BIN1_RR 5
 #define BIN2_RR 4
 #define PWMB_RR 2
 
+WebServer server(80);
+
+void stopAll() {
+  digitalWrite(AIN1_LF, 0); digitalWrite(AIN2_LF, 0); analogWrite(PWMA_LF, 0);
+  digitalWrite(BIN1_LR, 0); digitalWrite(BIN2_LR, 0); analogWrite(PWMB_LR, 0);
+  digitalWrite(AIN1_RF, 0); digitalWrite(AIN2_RF, 0); analogWrite(PWMA_RF, 0);
+  digitalWrite(BIN1_RR, 0); digitalWrite(BIN2_RR, 0); analogWrite(PWMB_RR, 0);
+}
+
+void forward() {
+  stopAll();
+  digitalWrite(AIN1_LF, 1); digitalWrite(AIN2_LF, 0); analogWrite(PWMA_LF, 180);
+  digitalWrite(BIN1_LR, 1); digitalWrite(BIN2_LR, 0); analogWrite(PWMB_LR, 180);
+  digitalWrite(AIN1_RF, 1); digitalWrite(AIN2_RF, 0); analogWrite(PWMA_RF, 180);
+  digitalWrite(BIN1_RR, 1); digitalWrite(BIN2_RR, 0); analogWrite(PWMB_RR, 180);
+  server.send(200, "text/plain", "ok");
+}
+
+void backward() {
+  stopAll();
+  digitalWrite(AIN1_LF, 0); digitalWrite(AIN2_LF, 1); analogWrite(PWMA_LF, 180);
+  digitalWrite(BIN1_LR, 0); digitalWrite(BIN2_LR, 1); analogWrite(PWMB_LR, 180);
+  digitalWrite(AIN1_RF, 0); digitalWrite(AIN2_RF, 1); analogWrite(PWMA_RF, 180);
+  digitalWrite(BIN1_RR, 0); digitalWrite(BIN2_RR, 1); analogWrite(PWMB_RR, 180);
+  server.send(200, "text/plain", "ok");
+}
+
+void left() {
+  stopAll();
+  digitalWrite(AIN1_LF, 0); digitalWrite(AIN2_LF, 1); analogWrite(PWMA_LF, 150);
+  digitalWrite(BIN1_LR, 0); digitalWrite(BIN2_LR, 1); analogWrite(PWMB_LR, 150);
+  digitalWrite(AIN1_RF, 1); digitalWrite(AIN2_RF, 0); analogWrite(PWMA_RF, 150);
+  digitalWrite(BIN1_RR, 1); digitalWrite(BIN2_RR, 0); analogWrite(PWMB_RR, 150);
+  server.send(200, "text/plain", "ok");
+}
+
+void right() {
+  stopAll();
+  digitalWrite(AIN1_LF, 1); digitalWrite(AIN2_LF, 0); analogWrite(PWMA_LF, 150);
+  digitalWrite(BIN1_LR, 1); digitalWrite(BIN2_LR, 0); analogWrite(PWMB_LR, 150);
+  digitalWrite(AIN1_RF, 0); digitalWrite(AIN2_RF, 1); analogWrite(PWMA_RF, 150);
+  digitalWrite(BIN1_RR, 0); digitalWrite(BIN2_RR, 1); analogWrite(PWMB_RR, 150);
+  server.send(200, "text/plain", "ok");
+}
+
+void stopCar() {
+  stopAll();
+  server.send(200, "text/plain", "ok");
+}
+
+void handleRoot() {
+  String html = R"HTML(
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>小车遥控</title>
+<style>
+body{text-align:center; margin-top:40px;}
+button{width:220px; height:110px; font-size:36px; margin:10px; border-radius:10px;}
+</style>
+</head>
+<body>
+<button onmousedown="fetch('/forward')" onmouseup="fetch('/stop')">前进</button><br>
+<button onmousedown="fetch('/backward')" onmouseup="fetch('/stop')">后退</button><br>
+<button onmousedown="fetch('/left')" onmouseup="fetch('/stop')">左转</button>
+<button onmousedown="fetch('/right')" onmouseup="fetch('/stop')">右转</button><br>
+<button onclick="fetch('/stop')">停止</button>
+</body>
+</html>
+)HTML";
+  server.send(200, "text/html; charset=utf-8", html);
+}
+
 void setup() {
   Serial.begin(115200);
+  delay(500);
 
   pinMode(AIN1_LF, OUTPUT);
   pinMode(AIN2_LF, OUTPUT);
   pinMode(PWMA_LF, OUTPUT);
-
   pinMode(BIN1_LR, OUTPUT);
   pinMode(BIN2_LR, OUTPUT);
   pinMode(PWMB_LR, OUTPUT);
-
   pinMode(AIN1_RF, OUTPUT);
   pinMode(AIN2_RF, OUTPUT);
   pinMode(PWMA_RF, OUTPUT);
-
   pinMode(BIN1_RR, OUTPUT);
   pinMode(BIN2_RR, OUTPUT);
   pinMode(PWMB_RR, OUTPUT);
 
-  delay(1000);
-
-  // 开始逐个测试轮子
-  Serial.println("=== 左前轮 转 2秒 ===");
-  digitalWrite(AIN1_LF, HIGH);
-  digitalWrite(AIN2_LF, LOW);
-  analogWrite(PWMA_LF, 180);
-  delay(2000);
   stopAll();
 
-  Serial.println("=== 左后轮 转 2秒 ===");
-  digitalWrite(BIN1_LR, HIGH);
-  digitalWrite(BIN2_LR, LOW);
-  analogWrite(PWMB_LR, 180);
-  delay(2000);
-  stopAll();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
 
-  Serial.println("=== 右前轮 转 2秒 ===");
-  digitalWrite(AIN1_RF, HIGH);
-  digitalWrite(AIN2_RF, LOW);
-  analogWrite(PWMA_RF, 180);
-  delay(2000);
-  stopAll();
+  Serial.println("");
+  Serial.println("WiFi 连接成功！");
+  Serial.print("控制地址：");
+  Serial.println(WiFi.localIP());
 
-  Serial.println("=== 右后轮 转 2秒 ===");
-  digitalWrite(BIN1_RR, HIGH);
-  digitalWrite(BIN2_RR, LOW);
-  analogWrite(PWMB_RR, 180);
-  delay(2000);
-  stopAll();
+  server.on("/", handleRoot);
+  server.on("/forward", forward);
+  server.on("/backward", backward);
+  server.on("/left", left);
+  server.on("/right", right);
+  server.on("/stop", stopCar);
 
-  Serial.println("=== 测试完成 ===");
+  server.begin();
 }
 
 void loop() {
-  // 这里空着，只跑一次测试
-}
-
-void stopAll() {
-  digitalWrite(AIN1_LF, LOW);
-  digitalWrite(AIN2_LF, LOW);
-  digitalWrite(BIN1_LR, LOW);
-  digitalWrite(BIN2_LR, LOW);
-  digitalWrite(AIN1_RF, LOW);
-  digitalWrite(AIN2_RF, LOW);
-  digitalWrite(BIN1_RR, LOW);
-  digitalWrite(BIN2_RR, LOW);
-  analogWrite(PWMA_LF, 0);
-  analogWrite(PWMB_LR, 0);
-  analogWrite(PWMA_RF, 0);
-  analogWrite(PWMB_RR, 0);
-  delay(100);
+  server.handleClient();
 }
