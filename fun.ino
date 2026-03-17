@@ -75,21 +75,88 @@ void stopCar() {
 void handleRoot() {
   String html = R"HTML(
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>小车遥控</title>
 <style>
-body{text-align:center; margin-top:40px;}
-button{width:220px; height:110px; font-size:36px; margin:10px; border-radius:10px;}
+  * {
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    text-align: center;
+    margin-top: 40px;
+  }
+  button {
+    width: 220px;
+    height: 110px;
+    font-size: 36px;
+    margin: 10px;
+    border-radius: 10px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+  }
 </style>
 </head>
 <body>
-<button onmousedown="fetch('/forward')" onmouseup="fetch('/stop')">前进</button><br>
-<button onmousedown="fetch('/backward')" onmouseup="fetch('/stop')">后退</button><br>
-<button onmousedown="fetch('/left')" onmouseup="fetch('/stop')">左转</button>
-<button onmousedown="fetch('/right')" onmouseup="fetch('/stop')">右转</button><br>
+<h1>小车遥控</h1>
+
+<button
+  touchstart="fetch('/forward')"
+  touchend="fetch('/stop')"
+  mousedown="fetch('/forward')"
+  mouseup="fetch('/stop')"
+>
+前进
+</button><br>
+
+<button
+  touchstart="fetch('/backward')"
+  touchend="fetch('/stop')"
+  mousedown="fetch('/backward')"
+  mouseup="fetch('/stop')"
+>
+后退
+</button><br>
+
+<button
+  touchstart="fetch('/left')"
+  touchend="fetch('/stop')"
+  mousedown="fetch('/left')"
+  mouseup="fetch('/stop')"
+>
+左转
+</button>
+
+<button
+  touchstart="fetch('/right')"
+  touchend="fetch('/stop')"
+  mousedown="fetch('/right')"
+  mouseup="fetch('/stop')"
+>
+右转
+</button><br>
+
 <button onclick="fetch('/stop')">停止</button>
+
+<script>
+// 给按钮绑定触摸事件
+document.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    eval(btn.getAttribute('touchstart'));
+  });
+  btn.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    eval(btn.getAttribute('touchend'));
+  });
+});
+</script>
 </body>
 </html>
 )HTML";
